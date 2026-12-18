@@ -5,329 +5,739 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F1319">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="התחשבנות">
 <title>התחשבנות</title>
+<meta name="claude:search" content="אפליקציה לחלוקת הוצאות משותפות של חבורת חברים: מסמנים מי היה בערב, כל אחד מוסיף מה ששילם, והאפליקציה מחשבת מי מעביר למי בכמה שפחות העברות ומסמנת מי כבר העביר. עיצוב כהה לטלפון, בסגנון Splitwise.">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
   :root{
     --bg:#0F1319; --card:#171D26; --card2:#1E2632; --line:#2A3341;
-    --ink:#EAEEF4; --mut:#8B95A5; --amber:#F2B24C; --amber-ink:#1A1408;
-    --green:#5FCF87; --red:#E0685E;
+    --ink:#EAEEF4; --mut:#8B95A5; --dim:#5E6878; --amber:#F2B24C; --amber-ink:#1A1408;
+    --green:#5FCF87; --green-ink:#08200F; --red:#E0685E;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0; padding:0; background:var(--bg); color:var(--ink);
-    font-family:-apple-system,"Segoe UI",Roboto,"Heebo",Arial,sans-serif; font-size:16px}
-  body{padding:14px 14px 120px; max-width:560px; margin:0 auto}
-  h1{font-size:22px; font-weight:800; margin:6px 0 2px}
-  .sub{color:var(--mut); font-size:13px; margin:0 0 18px}
+    font-family:-apple-system,"Segoe UI",Roboto,"Heebo",Arial,sans-serif; font-size:16px; line-height:1.4}
+  body{padding:calc(10px + env(safe-area-inset-top)) 14px 120px; max-width:560px; margin:0 auto}
+  button{font-family:inherit; color:inherit; cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+  .top{display:flex; align-items:center; gap:8px; margin:4px 0 16px}
+  .top h1{font-size:21px; font-weight:800; margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .icon{background:var(--card); border:1.5px solid var(--line); border-radius:12px; min-width:42px; height:42px; padding:0 11px;
+    font-size:15px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap}
+  .icon.me{color:var(--amber)}
   .sec{margin:0 0 22px}
-  .sec-head{display:flex; align-items:baseline; justify-content:space-between; margin:0 0 10px}
-  .sec-title{font-size:13px; font-weight:700; letter-spacing:.04em; color:var(--mut)}
-  .linkbtn{background:none; border:none; color:var(--amber); font-size:13px; font-weight:600; padding:4px 6px; cursor:pointer; border-radius:8px}
-  .linkbtn:focus-visible{outline:2px solid var(--amber)}
-  /* chips */
+  .sec-head{display:flex; justify-content:space-between; align-items:baseline; margin:0 0 9px; gap:8px}
+  .sec-title{font-size:13px; font-weight:700; color:var(--mut); letter-spacing:.03em}
+  .link{background:none; border:none; color:var(--amber); font-size:13px; font-weight:700; padding:4px 6px; border-radius:8px}
+  .card{background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:14px; display:block; width:100%; text-align:start}
+  .stack>*+*{margin-top:10px}
+  .row{display:flex; align-items:center; gap:10px}
+  .grow{flex:1; min-width:0}
+  .muted{color:var(--mut); font-size:13px}
+  .dim{color:var(--dim); font-size:12px}
+  .lead{color:var(--mut); font-size:14px; margin:-6px 0 16px}
   .chips{display:flex; flex-wrap:wrap; gap:8px}
-  .chip{border:1.5px solid var(--line); background:var(--card); color:var(--mut);
-    border-radius:999px; padding:9px 16px; font-size:15px; font-weight:600; cursor:pointer; position:relative}
+  .chip{border:1.5px solid var(--line); background:var(--card); color:var(--mut); border-radius:999px;
+    padding:8px 15px; font-size:15px; font-weight:600}
   .chip.on{background:var(--amber); border-color:var(--amber); color:var(--amber-ink)}
+  .chip.in{background:var(--card2); color:var(--ink)}
+  .chip.out{background:transparent; color:var(--dim); text-decoration:line-through; text-decoration-color:var(--red); text-decoration-thickness:2px}
   .chip.guest{border-style:dashed}
-  .chip .rm{margin-inline-start:8px; font-weight:800; color:var(--red)}
-  .chip:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
-  .addrow{display:flex; gap:8px; margin-top:12px}
-  .addrow input{flex:1; min-width:0}
-  input,select{background:var(--card2); border:1.5px solid var(--line); color:var(--ink);
-    border-radius:12px; padding:11px 12px; font-size:16px; font-family:inherit}
-  input:focus,select:focus{outline:none; border-color:var(--amber)}
-  input::placeholder{color:#5A6474}
-  .btn{border:none; border-radius:12px; padding:11px 16px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit}
-  .btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px}
+  .chip.add{background:transparent; border-style:dashed; color:var(--amber)}
+  .chip .rm{margin-inline-start:8px; color:var(--red); font-weight:800}
+  input,select,textarea{background:var(--card2); border:1.5px solid var(--line); color:var(--ink); border-radius:12px;
+    padding:11px 12px; font-size:16px; font-family:inherit; width:100%; min-width:0}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--amber)}
+  input::placeholder,textarea::placeholder{color:#5A6474}
+  textarea{min-height:90px; resize:vertical}
+  .addrow{display:flex; gap:8px; margin-top:10px}
+  .btn{border:none; border-radius:12px; padding:12px 16px; font-size:15px; font-weight:700; white-space:nowrap}
   .btn-amber{background:var(--amber); color:var(--amber-ink)}
-  .btn-ghost{background:var(--card2); color:var(--ink); border:1.5px solid var(--line)}
-  .btn-wide{width:100%; padding:14px; font-size:16px}
-  /* expense card */
-  .exp{background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px}
-  .exp-top{display:flex; gap:8px; align-items:center}
-  .exp-top select{flex:1.2; min-width:0}
-  .amt{width:96px; text-align:center; font-weight:800; font-size:18px; font-variant-numeric:tabular-nums}
-  .desc{width:100%; margin-top:8px}
-  .exp-foot{display:flex; justify-content:space-between; align-items:center; margin-top:10px}
-  .who{font-size:13px; color:var(--mut); background:none; border:none; padding:4px 0; cursor:pointer; font-family:inherit; text-align:start}
-  .who b{color:var(--amber); font-weight:700}
-  .del{background:none; border:none; color:#5A6474; font-size:20px; padding:4px 8px; cursor:pointer; border-radius:8px}
-  .del:focus-visible,.who:focus-visible{outline:2px solid var(--amber)}
-  .parts{display:none; flex-wrap:wrap; gap:7px; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line)}
-  .parts.open{display:flex}
-  .pchip{border:1.5px solid var(--line); background:var(--card2); color:var(--ink);
-    border-radius:999px; padding:7px 13px; font-size:14px; font-weight:600; cursor:pointer}
-  .pchip.out{color:#5A6474; text-decoration:line-through; text-decoration-color:var(--red); text-decoration-thickness:2px; background:transparent}
-  /* results */
-  .res{background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:16px}
-  .res-total{display:flex; justify-content:space-between; font-size:14px; color:var(--mut); margin-bottom:12px}
-  .res-total b{color:var(--ink); font-size:16px; font-variant-numeric:tabular-nums}
-  .tr{display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-top:1px solid var(--line); font-size:16px}
-  .tr .amt2{font-weight:800; color:var(--green); font-variant-numeric:tabular-nums; font-size:18px}
-  .tr .arrow{color:var(--mut); margin:0 8px}
-  .zero{color:var(--mut); font-size:14px; padding:8px 0}
-  .empty{color:#5A6474; font-size:14px; padding:14px; text-align:center; border:1.5px dashed var(--line); border-radius:14px}
-  .toast{position:fixed; bottom:88px; right:50%; transform:translateX(50%); background:var(--ink); color:var(--bg);
-    padding:10px 18px; border-radius:999px; font-weight:700; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s}
-  .toast.show{opacity:1}
+  .btn-green{background:var(--green); color:var(--green-ink)}
+  .btn-ghost{background:var(--card2); border:1.5px solid var(--line)}
+  .btn-red{background:transparent; border:1.5px solid var(--red); color:var(--red)}
+  .btn-sm{padding:7px 12px; font-size:14px; border-radius:10px}
+  .wide{width:100%}
+  .ev .name{font-weight:800; font-size:17px}
+  .pill{font-size:12px; font-weight:800; border-radius:999px; padding:4px 10px; white-space:nowrap}
+  .pill.open{background:rgba(242,178,76,.15); color:var(--amber)}
+  .pill.done{background:rgba(95,207,135,.13); color:var(--green)}
+  .pill.empty{background:var(--card2); color:var(--mut)}
+  .tr{display:flex; align-items:center; gap:10px; padding:11px 0; border-top:1px solid var(--line)}
+  .tr:first-child{border-top:none; padding-top:2px}
+  .tr .who{flex:1; min-width:0}
+  .arr{color:var(--mut); margin:0 6px}
+  .amt{font-weight:800; font-variant-numeric:tabular-nums; font-size:17px; white-space:nowrap}
+  .amt.g{color:var(--green)}
+  .amt.a{color:var(--amber)}
+  .tr.paid .who,.tr.paid .amt{color:var(--dim); font-weight:600}
+  .total{display:flex; justify-content:space-between; color:var(--mut); font-size:14px; padding-bottom:10px; margin-bottom:4px; border-bottom:1px solid var(--line)}
+  .total b{color:var(--ink); font-size:16px; font-variant-numeric:tabular-nums}
+  .x .top2{display:flex; align-items:baseline; gap:10px}
+  .x .d{font-weight:700; font-size:16px; flex:1; min-width:0}
+  .x .meta{margin-top:4px}
+  .empty{color:var(--dim); font-size:14px; padding:14px; text-align:center; border:1.5px dashed var(--line); border-radius:14px}
+  .done-box{color:var(--green); font-weight:700; padding:6px 0}
+  .banner{border-radius:12px; padding:9px 12px; font-size:13px; font-weight:600; margin:-6px 0 14px}
+  .banner.off{background:rgba(224,104,94,.12); color:var(--red)}
+  .banner.demo{background:rgba(242,178,76,.1); color:var(--amber)}
+  details{margin-top:6px}
+  summary{color:var(--mut); font-size:13px; font-weight:700; cursor:pointer; padding:6px 0; list-style:none}
+  summary::-webkit-details-marker{display:none}
+  .log{font-size:13px; color:var(--mut); padding:6px 0; border-top:1px solid var(--line)}
+  .log b{color:var(--ink); font-weight:600}
   .bar{position:fixed; bottom:0; right:0; left:0; padding:12px 14px calc(12px + env(safe-area-inset-bottom));
-    background:linear-gradient(transparent, var(--bg) 30%); display:flex; gap:10px; max-width:560px; margin:0 auto}
-  .bar .btn{flex:1}
+    background:linear-gradient(transparent, var(--bg) 32%); display:flex; gap:10px; max-width:560px; margin:0 auto; z-index:5}
+  .bar .btn{flex:1; padding:15px; font-size:16px}
+  .shade{position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:20; display:flex; align-items:flex-end; justify-content:center}
+  .shade[hidden]{display:none}
+  .sheet{background:var(--card); border-top:1.5px solid var(--line); border-radius:20px 20px 0 0; width:100%; max-width:560px;
+    max-height:92vh; overflow:auto; padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .sheet h2{font-size:19px; margin:0 0 14px}
+  .lbl{font-size:13px; font-weight:700; color:var(--mut); margin:16px 0 8px; display:flex; justify-content:space-between}
+  .bigamt{display:flex; align-items:center; gap:8px}
+  .bigamt input{font-size:30px; font-weight:800; text-align:center; padding:12px; font-variant-numeric:tabular-nums}
+  .bigamt span{font-size:24px; color:var(--mut); font-weight:700}
+  .note{margin-top:12px; font-size:14px; color:var(--amber); font-weight:700; min-height:20px}
+  .acts{display:flex; gap:10px; margin-top:18px}
+  .acts .btn{flex:1; padding:14px}
+  .toast{position:fixed; bottom:92px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg);
+    padding:10px 16px; border-radius:999px; font-weight:700; font-size:14px; display:flex; gap:12px; align-items:center;
+    opacity:0; pointer-events:none; transition:opacity .2s; z-index:30; white-space:nowrap}
+  .toast.show{opacity:1; pointer-events:auto}
+  .toast button{background:none; border:none; color:#B07A12; font-weight:800; font-size:14px; padding:2px 4px}
+  .center{text-align:center; color:var(--mut); padding:40px 0}
   @media (prefers-reduced-motion:reduce){ .toast{transition:none} }
 </style>
 </head>
 <body>
+<div id="app"><div class="center">טוען…</div></div>
+<div id="shade" class="shade" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo" hidden>בטל</button></div>
 
-<h1>התחשבנות 🧾</h1>
-<p class="sub" id="dateline"></p>
+<script type="module">
+/* ================= הגדרות ================= */
+// כתובת מסד הנתונים המשותף (Firebase Realtime Database). ריק = מצב הדגמה מקומי.
+const FB_URL = 'https://hitchashbenut-4817f-default-rtdb.europe-west1.firebasedatabase.app';
+const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+const QUICK = ['וולט','אלכוהול','בשר','קיוסק','מונית'];
+const CURS = ['₪','€','$'];
 
-<div class="sec">
-  <div class="sec-head">
-    <span class="sec-title">מי פה הערב</span>
-    <button class="linkbtn" id="editBtn">ערוך רשימה</button>
-  </div>
-  <div class="chips" id="people"></div>
-  <div class="addrow">
-    <input id="newName" placeholder="שם..." enterkeyhint="done" autocomplete="off">
-    <button class="btn btn-ghost" id="addFixed">קבוע</button>
-    <button class="btn btn-ghost" id="addGuest">אורח</button>
-  </div>
-</div>
-
-<div class="sec">
-  <div class="sec-head">
-    <span class="sec-title">מי שילם על מה</span>
-  </div>
-  <div id="expList"></div>
-  <button class="btn btn-ghost btn-wide" id="addExp">+ הוסף הוצאה</button>
-</div>
-
-<div class="sec">
-  <div class="sec-head"><span class="sec-title">מי מעביר למי</span></div>
-  <div id="results"></div>
-</div>
-
-<div class="bar">
-  <button class="btn btn-ghost" id="resetBtn">ערב חדש</button>
-  <button class="btn btn-amber" id="copyBtn">📋 העתק לקבוצה</button>
-</div>
-<div class="toast" id="toast"></div>
-
-<script>
-(function(){
-const KEY='brz-split-v1';
-let S={friends:[], present:[], guests:[], expenses:[]};
-let edit=false, seq=1;
-const hasWS = !!(window.storage && typeof window.storage.get==='function');
-
-/* ---------- storage: בתוך קלוד או עצמאי ---------- */
-async function load(){
-  try{
-    let raw=null;
-    if(hasWS){ const r=await window.storage.get(KEY); raw=r&&r.value; }
-    else raw=localStorage.getItem(KEY);
-    if(raw){ const d=JSON.parse(raw);
-      S.friends=d.friends||[]; S.present=d.present||[]; S.guests=d.guests||[]; S.expenses=d.expenses||[];
-      seq=(d.seq||S.expenses.length)+1; }
-  }catch(e){ /* מפתח לא קיים / אין אחסון */ }
-  render();
+/* ================= עזרים ================= */
+const mem = {};
+const lsGet = k => { try { return localStorage.getItem(k); } catch(e) { return k in mem ? mem[k] : null; } };
+const lsSet = (k,v) => { try { localStorage.setItem(k,v); } catch(e) { mem[k] = v; } };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const fmt = n => (Math.round(n*100)/100).toLocaleString('he-IL',{maximumFractionDigits:2});
+const parseAmt = s => { const v = parseFloat(String(s||'').replace(/[^\d.,]/g,'').replace(',','.')); return isFinite(v) ? Math.round(v*100)/100 : 0; };
+function evName(d){
+  const wd = d.toLocaleDateString('he-IL',{weekday:'long'}).replace('יום ','');
+  return `${wd} ${d.getDate()}.${d.getMonth()+1}`;
 }
-let t=null;
-function save(){
-  clearTimeout(t); t=setTimeout(async()=>{
-    const s=JSON.stringify({...S,seq});
-    try{ if(hasWS) await window.storage.set(KEY,s); else localStorage.setItem(KEY,s); }catch(e){}
-  },300);
+function when(t){
+  const d = new Date(t), now = new Date();
+  const hm = d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+  return d.toDateString() === now.toDateString() ? hm : `${d.getDate()}.${d.getMonth()+1} ${hm}`;
+}
+function setPath(obj, path, val){
+  const ks = path.split('/'); let o = obj;
+  for (let i = 0; i < ks.length-1; i++){ if (typeof o[ks[i]] !== 'object' || o[ks[i]] === null) o[ks[i]] = {}; o = o[ks[i]]; }
+  const last = ks[ks.length-1];
+  if (val === null || (typeof val === 'object' && !Object.keys(val).length)) delete o[last]; else o[last] = clone(val);
 }
 
-/* ---------- helpers ---------- */
-const $=id=>document.getElementById(id);
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const all=()=>[...S.friends,...S.guests];
-const isOn=n=>S.present.includes(n);
-const fmt=n=>{ const v=Math.round(n*100)/100; return (v%1?v.toFixed(2):String(v)); };
-function toast(m){ const el=$('toast'); el.textContent=m; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1800); }
+/* ================= חדר וזהות ================= */
+const qs = new URLSearchParams(location.search);
+const DEMO = qs.has('demo') || !FB_URL;
+let ROOM = 'demo';
+if (!DEMO){
+  const g = (qs.get('g')||'').trim();
+  if (g) lsSet('hb-room', g);
+  ROOM = g || lsGet('hb-room') || '';
+}
+const ME_KEY = () => 'hb-me-' + ROOM;
+let ME = lsGet(ME_KEY()) || '';
 
-/* ---------- people ---------- */
-function addPerson(guest){
-  const n=$('newName').value.trim();
-  if(!n) return;
-  if(all().includes(n)){ toast('השם כבר קיים'); return; }
-  (guest?S.guests:S.friends).push(n);
-  S.present.push(n);
-  $('newName').value='';
-  save(); render();
-}
-function togglePresent(n){
-  const i=S.present.indexOf(n);
-  if(i>=0) S.present.splice(i,1); else S.present.push(n);
-  save(); render();
-}
-function removePerson(n){
-  S.friends=S.friends.filter(x=>x!==n);
-  S.guests=S.guests.filter(x=>x!==n);
-  S.present=S.present.filter(x=>x!==n);
-  S.expenses.forEach(e=>{ if(e.payer===n)e.payer=''; e.excl=e.excl.filter(x=>x!==n); });
-  save(); render();
+/* ================= אחסון ================= */
+function localStore(){
+  const K = 'hb-data-' + ROOM;
+  const read = () => { try { return JSON.parse(lsGet(K) || 'null'); } catch(e) { return null; } };
+  let data = read();
+  if (!data){ data = DEMO ? demoSeed() : {}; lsSet(K, JSON.stringify(data)); }
+  const subs = [];
+  const emit = () => subs.forEach(f => f(clone(data)));
+  try { addEventListener('storage', e => { if (e.key === K){ data = read() || {}; emit(); } }); } catch(e){}
+  return {
+    listen(f){ subs.push(f); setTimeout(() => f(clone(data)), 0); },
+    async write(up){ for (const p in up) setPath(data, p, up[p]); lsSet(K, JSON.stringify(data)); emit(); },
+    onConn(f){ f(true); },
+    reset(){ data = demoSeed(); lsSet(K, JSON.stringify(data)); emit(); }
+  };
 }
 
-/* ---------- expenses ---------- */
-function addExp(){
-  S.expenses.push({id:seq++, payer:'', amount:'', desc:'', excl:[], open:false});
-  save(); render();
-  const el=document.querySelector('.exp:last-of-type select'); if(el) el.focus();
+async function fbStore(){
+  const { initializeApp } = await import(SDK + 'firebase-app.js');
+  const { getDatabase, ref, onValue, update, query, limitToLast } = await import(SDK + 'firebase-database.js');
+  const db = getDatabase(initializeApp({ databaseURL: FB_URL }));
+  const base = 'rooms/' + ROOM;
+  return {
+    listen(f, onErr){
+      const parts = {}, got = new Set(), keys = ['people','events','expenses','payments','log'];
+      const fire = () => { if (got.size === keys.length) f(clone(parts)); };
+      keys.forEach(k => {
+        const r = k === 'log' ? query(ref(db, base + '/log'), limitToLast(400)) : ref(db, base + '/' + k);
+        onValue(r, s => { parts[k] = s.val() || {}; got.add(k); fire(); }, err => onErr && onErr(err));
+      });
+    },
+    write(up){ return update(ref(db, base), up); },
+    onConn(f){ onValue(ref(db, '.info/connected'), s => f(!!s.val())); }
+  };
 }
-function exp(id){ return S.expenses.find(e=>e.id===id); }
-function participants(e){ return S.present.filter(n=>!e.excl.includes(n)); }
 
-/* ---------- calc ---------- */
-function calc(){
-  const bal={}; all().forEach(n=>bal[n]=0);
-  let total=0, valid=0;
-  for(const e of S.expenses){
-    const a=parseFloat(e.amount);
-    const p=participants(e);
-    if(!e.payer||!(a>0)||!p.length) continue;
-    valid++; total+=a;
-    bal[e.payer]=(bal[e.payer]||0)+a;
-    const share=a/p.length;
-    p.forEach(n=>bal[n]-=share);
+/* ================= נתונים ================= */
+let store, D = {people:{}, events:{}, expenses:{}, payments:{}, log:{}};
+let loaded = false, online = true, offTimer = null, moreOpen = {}, showAllClosed = false;
+
+const person = id => D.people[id];
+const nm = id => (D.people[id] && D.people[id].name) || '?';
+const byAt = (a,b) => (a[1].at||0) - (b[1].at||0);
+const members = () => Object.entries(D.people).filter(([,p]) => !p.guest && !p.hidden).sort(byAt).map(([id]) => id);
+const evList = () => Object.entries(D.events).filter(([,e]) => !e.deleted);
+const present = ev => Object.keys((ev && ev.present) || {}).filter(id => D.people[id]).sort((a,b) => (D.people[a].at||0)-(D.people[b].at||0));
+const exps = eid => Object.entries((D.expenses[eid])||{}).filter(([,x]) => !x.deleted).sort(byAt);
+const pays = eid => Object.entries((D.payments[eid])||{}).filter(([,y]) => !y.deleted).sort(byAt);
+const partsOf = (ev, x) => present(ev).filter(id => !(x.excl||{})[id]);
+const curOf = eid => (D.events[eid] && D.events[eid].cur) || '₪';
+
+function settleIn(data, eid){
+  const ev = data.events[eid]; const bal = {}; let total = 0, n = 0;
+  const add = (id,v) => bal[id] = (bal[id]||0) + v;
+  const pres = Object.keys((ev && ev.present) || {}).filter(id => data.people[id]);
+  for (const x of Object.values(data.expenses[eid]||{})){
+    if (x.deleted) continue;
+    const a = +x.amount, ps = pres.filter(id => !(x.excl||{})[id]);
+    if (!x.payer || !(a > 0) || !ps.length) continue;
+    n++; total += a; add(x.payer, a); ps.forEach(p => add(p, -a/ps.length));
   }
-  // עיגול לשקל שלם, השארית נבלעת אצל הזכאי הגדול
-  const r={}; let drift=0;
-  for(const n in bal){ r[n]=Math.round(bal[n]); drift+=r[n]; }
-  if(drift!==0){
-    const top=Object.keys(r).sort((a,b)=>r[b]-r[a])[0];
-    r[top]-=drift;
+  for (const y of Object.values(data.payments[eid]||{})){
+    if (y.deleted) continue;
+    add(y.from, +y.amount); add(y.to, -y.amount);
   }
-  // קיזוז חמדני
-  const debt=Object.entries(r).filter(([,v])=>v<0).map(([n,v])=>({n,v:-v})).sort((a,b)=>b.v-a.v);
-  const cred=Object.entries(r).filter(([,v])=>v>0).map(([n,v])=>({n,v})).sort((a,b)=>b.v-a.v);
-  const trs=[];
-  let i=0,j=0;
-  while(i<debt.length&&j<cred.length){
-    const x=Math.min(debt[i].v,cred[j].v);
-    if(x>0) trs.push({from:debt[i].n,to:cred[j].n,amt:x});
-    debt[i].v-=x; cred[j].v-=x;
-    if(debt[i].v===0)i++; if(cred[j].v===0)j++;
+  // עיגול לשקל שלם; השארית נבלעת אצל מי שמגיע לו הכי הרבה
+  const r = {}; let drift = 0;
+  for (const id in bal){ r[id] = Math.round(bal[id]); drift += r[id]; }
+  if (drift){ const top = Object.keys(r).sort((a,b) => r[b]-r[a])[0]; r[top] -= drift; }
+  const deb = Object.entries(r).filter(([,v]) => v < 0).map(([id,v]) => ({id, v:-v})).sort((a,b) => b.v-a.v);
+  const cre = Object.entries(r).filter(([,v]) => v > 0).map(([id,v]) => ({id, v})).sort((a,b) => b.v-a.v);
+  const trs = []; let i = 0, j = 0;
+  while (i < deb.length && j < cre.length){
+    const m = Math.min(deb[i].v, cre[j].v);
+    if (m > 0) trs.push({from:deb[i].id, to:cre[j].id, amt:m});
+    deb[i].v -= m; cre[j].v -= m;
+    if (!deb[i].v) i++; if (!cre[j].v) j++;
   }
-  return {trs,total,valid};
+  return {trs, total, n};
+}
+const settle = eid => settleIn(D, eid);
+const status = s => !s.n ? 'empty' : s.trs.length ? 'open' : 'done';
+
+/* ================= כתיבה ================= */
+function W(up, text, eid){
+  if (text) up['log/' + uid()] = {at:Date.now(), by:ME||'', who:nm(ME), eid:eid||'', t:text};
+  Promise.resolve(store.write(up)).catch(err => { console.error(err); toast('לא נשמר — בדקו חיבור ונסו שוב'); });
+}
+function setMe(id){ ME = id; lsSet(ME_KEY(), id); render(); }
+
+/* ================= הדגמה ================= */
+function demoSeed(){
+  const names = ['יוסי','דני','רון','עומר','איתי','אבי','משה','טל','עידו','אורי','גל'];
+  const t0 = Date.now() - 9*864e5, data = {people:{}, events:{}, expenses:{}, payments:{}, log:{}};
+  const ids = names.map((n,i) => { const id = 'p'+(i+1); data.people[id] = {name:n, guest:false, at:t0+i}; return id; });
+  const [a1,a2,a3,a4,a5,a6,a7,a8] = ids;
+  const pres = a => Object.fromEntries(a.map(i => [i,true]));
+  const t1 = Date.now() - 7*864e5, t2 = Date.now() - 2*36e5;
+  data.events.e1 = {name:evName(new Date(t1)), at:t1, by:a3, cur:'₪', present:pres([a1,a2,a3,a4,a5,a6])};
+  data.events.e2 = {name:evName(new Date(t2)), at:t2, by:a1, cur:'₪', present:pres([a1,a2,a3,a4,a5,a6,a7,a8])};
+  data.expenses.e1 = {
+    x1:{payer:a1, amount:360, desc:'בשר', excl:{}, by:a1, at:t1+1},
+    x2:{payer:a3, amount:120, desc:'אלכוהול', excl:{}, by:a3, at:t1+2}
+  };
+  data.expenses.e2 = {
+    x3:{payer:a1, amount:420, desc:'וולט', excl:{}, by:a1, at:t2+1},
+    x4:{payer:a6, amount:96, desc:'קיוסק', excl:{[a8]:true}, by:a6, at:t2+2},
+    x5:{payer:a4, amount:150, desc:'אלכוהול', excl:{[a7]:true}, by:a4, at:t2+3}
+  };
+  data.payments.e1 = {};
+  settleIn(data,'e1').trs.forEach((t,k) => data.payments.e1['y'+k] = {from:t.from, to:t.to, amount:t.amt, by:t.from, at:t1+100+k});
+  const first = settleIn(data,'e2').trs[0];
+  data.payments.e2 = {y9:{from:first.from, to:first.to, amount:first.amt, by:first.from, at:t2+500}};
+  return data;
 }
 
-/* ---------- render ---------- */
+/* ================= רינדור ================= */
+const app = $('app');
+function paint(html){
+  const a = document.activeElement, focusId = a && a.id;
+  const keep = {}; app.querySelectorAll('[data-keep]').forEach(el => keep[el.id] = el.value);
+  app.innerHTML = html;
+  for (const id in keep){ const el = $(id); if (el) el.value = keep[id]; }
+  if (focusId && app.contains($(focusId))) $(focusId).focus();
+}
+function banners(){
+  let h = '';
+  if (DEMO) h += '<div class="banner demo">מצב הדגמה — הנתונים נשמרים רק בטלפון הזה</div>';
+  if (!online) h += '<div class="banner off">אין חיבור כרגע. מה שתוסיפו יישמר ויישלח כשהחיבור יחזור.</div>';
+  return h;
+}
 function render(){
-  $('dateline').textContent=new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'});
-  $('editBtn').textContent=edit?'סיום עריכה':'ערוך רשימה';
-
-  // chips
-  const pc=$('people'); pc.innerHTML='';
-  if(!all().length) pc.innerHTML='<div class="empty">הוסיפו את החברים הקבועים למטה — נשמרים לפעם הבאה</div>';
-  all().forEach(n=>{
-    const b=document.createElement('button');
-    b.className='chip'+(isOn(n)?' on':'')+(S.guests.includes(n)?' guest':'');
-    b.innerHTML=esc(n)+(edit?'<span class="rm">✕</span>':'');
-    b.onclick=()=> edit?removePerson(n):togglePresent(n);
-    pc.appendChild(b);
-  });
-
-  // expenses
-  const L=$('expList'); L.innerHTML='';
-  if(!S.expenses.length) L.innerHTML='<div class="empty" style="margin-bottom:12px">עוד אין הוצאות — כל שורה: מי שילם, כמה, ועל מה</div>';
-  S.expenses.forEach(e=>{
-    const d=document.createElement('div'); d.className='exp';
-    const opts=['<option value="">מי שילם?</option>']
-      .concat(all().map(n=>`<option ${e.payer===n?'selected':''}>${esc(n)}</option>`)).join('');
-    const p=participants(e);
-    const whoTxt = e.excl.length
-      ? `בלי <b>${esc(e.excl.join(', '))}</b> · ${p.length} משתתפים`
-      : `מתחלק בין <b>כולם</b> (${p.length})`;
-    d.innerHTML=`
-      <div class="exp-top">
-        <select data-f="payer">${opts}</select>
-        <input class="amt" data-f="amount" inputmode="decimal" placeholder="₪" value="${esc(String(e.amount))}">
-      </div>
-      <input class="desc" data-f="desc" placeholder="על מה? (וולט, קיוסק, אלכוהול...)" value="${esc(e.desc)}">
-      <div class="exp-foot">
-        <button class="who">${whoTxt} ▾</button>
-        <button class="del" aria-label="מחק הוצאה">✕</button>
-      </div>
-      <div class="parts${e.open?' open':''}"></div>`;
-    d.querySelector('[data-f=payer]').onchange=ev=>{ e.payer=ev.target.value; save(); render(); };
-    d.querySelector('[data-f=amount]').oninput=ev=>{ e.amount=ev.target.value.replace(',','.'); save(); renderResults(); };
-    d.querySelector('[data-f=desc]').oninput=ev=>{ e.desc=ev.target.value; save(); };
-    d.querySelector('.who').onclick=()=>{ e.open=!e.open; render(); };
-    d.querySelector('.del').onclick=()=>{ S.expenses=S.expenses.filter(x=>x.id!==e.id); save(); render(); };
-    const pw=d.querySelector('.parts');
-    S.present.forEach(n=>{
-      const c=document.createElement('button');
-      const out=e.excl.includes(n);
-      c.className='pchip'+(out?' out':'');
-      c.textContent=n;
-      c.onclick=()=>{ out?e.excl=e.excl.filter(x=>x!==n):e.excl.push(n); save(); render(); };
-      pw.appendChild(c);
-    });
-    L.appendChild(d);
-  });
-
-  renderResults();
-}
-
-function renderResults(){
-  const {trs,total,valid}=calc();
-  const R=$('results');
-  if(!valid){ R.innerHTML='<div class="empty">ההעברות יופיעו פה אוטומטית</div>'; return; }
-  let h=`<div class="res"><div class="res-total"><span>סה"כ הערב · ${valid} הוצאות</span><b>${fmt(total)} ₪</b></div>`;
-  if(!trs.length) h+='<div class="zero">מאוזן — אין העברות 🎉</div>';
-  trs.forEach(t=>{ h+=`<div class="tr"><span>${esc(t.from)} <span class="arrow">←</span> ${esc(t.to)}</span><span class="amt2">${t.amt} ₪</span></div>`; });
-  h+='</div>';
-  R.innerHTML=h;
-}
-
-/* ---------- copy & reset ---------- */
-function buildText(){
-  const {trs,total,valid}=calc();
-  if(!valid) return '';
-  const d=new Date().toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
-  let s=`💰 התחשבנות ${d} · סה"כ ${fmt(total)} ₪ · ${S.present.length} משתתפים\n\n`;
-  if(trs.length){ trs.forEach(t=>s+=`${t.from} מעביר ל${t.to}: ${t.amt} ₪\n`); }
-  else s+='מאוזן — אין העברות\n';
-  s+='\n📋 פירוט:\n';
-  S.expenses.forEach(e=>{
-    const a=parseFloat(e.amount);
-    if(!e.payer||!(a>0)) return;
-    s+=`• ${e.payer} — ${e.desc||'הוצאה'} — ${fmt(a)} ₪`;
-    if(e.excl.length) s+=` (בלי ${e.excl.join(', ')})`;
-    s+='\n';
-  });
-  return s;
-}
-$('copyBtn').onclick=async()=>{
-  const s=buildText();
-  if(!s){ toast('אין עוד מה להעתיק'); return; }
-  try{ await navigator.clipboard.writeText(s); toast('הועתק! הדבק בקבוצה'); }
-  catch(e){
-    const ta=document.createElement('textarea'); ta.value=s; document.body.appendChild(ta);
-    ta.select(); document.execCommand('copy'); ta.remove(); toast('הועתק! הדבק בקבוצה');
+  if (!ROOM) return renderNoRoom();
+  if (!loaded) return paint('<div class="center">טוען…</div>');
+  if (!Object.keys(D.people).length) return renderSetup();
+  if (!ME || !D.people[ME]) return renderWho();
+  const h = location.hash;
+  if (h.startsWith('#/e/')){
+    const eid = decodeURIComponent(h.slice(4));
+    if (D.events[eid] && !D.events[eid].deleted) return renderEvent(eid);
+    location.hash = ''; return;
   }
-};
-let armed=false;
-$('resetBtn').onclick=()=>{
-  if(!armed){ armed=true; $('resetBtn').textContent='בטוח? הקש שוב'; setTimeout(()=>{armed=false; $('resetBtn').textContent='ערב חדש';},2500); return; }
-  armed=false; $('resetBtn').textContent='ערב חדש';
-  S.expenses=[]; S.guests=S.guests.filter(g=>false); S.present=[...S.friends];
-  save(); render(); toast('ערב חדש — הרשימה הקבועה נשמרה');
-};
+  if (h === '#/s') return renderSettings();
+  renderHome();
+}
 
-$('editBtn').onclick=()=>{ edit=!edit; render(); };
-$('addFixed').onclick=()=>addPerson(false);
-$('addGuest').onclick=()=>addPerson(true);
-$('newName').addEventListener('keydown',e=>{ if(e.key==='Enter') addPerson(false); });
-$('addExp').onclick=addExp;
+function renderNoRoom(){
+  paint(`<div class="top"><h1>התחשבנות 🧾</h1></div>
+    <p class="lead">כדי להיכנס, פתחו את הקישור מהקבוצה בוואטסאפ.</p>
+    <div class="addrow"><input id="roomIn" data-keep placeholder="או הדביקו כאן את הקישור" autocomplete="off">
+    <button class="btn btn-amber" data-act="room">כניסה</button></div>`);
+}
+function renderSetup(){
+  paint(`<div class="top"><h1>יוצרים את החבורה</h1></div>${banners()}
+    <p class="lead">רושמים פעם אחת את החבר'ה הקבועים. אפשר להדביק את כל השמות עם פסיקים.</p>
+    <textarea id="setupNames" data-keep placeholder="יוסי, דני, רון, ..."></textarea>
+    <button class="btn btn-amber wide" style="margin-top:12px" data-act="setup">יאללה</button>`);
+}
+function renderWho(){
+  const ms = members();
+  paint(`<div class="top"><h1>מי אתה?</h1></div>${banners()}
+    <p class="lead">בוחרים פעם אחת בטלפון הזה. ככה רואים מה שלך, וכל שינוי נרשם בשם שלך.</p>
+    <div class="chips">${ms.map(id => `<button class="chip in" data-act="me" data-id="${id}">${esc(nm(id))}</button>`).join('')}</div>
+    <div class="lbl">לא ברשימה?</div>
+    <div class="addrow"><input id="whoName" data-keep placeholder="השם שלך" autocomplete="off">
+    <button class="btn btn-ghost" data-act="me-new">זה אני</button></div>`);
+}
 
-load();
-})();
+function header(title, back){
+  return `<div class="top">
+    ${back ? `<button class="icon" data-act="home" aria-label="חזרה">→</button>` : ''}
+    <h1>${title}</h1>
+    ${back === 'ev' ? `<button class="icon" data-act="ev-menu" aria-label="אפשרויות">⋯</button>` : ''}
+    ${!back ? `<button class="icon me" data-act="who" aria-label="החלף משתמש">👤 ${esc(nm(ME))}</button>
+    <button class="icon" data-act="settings" aria-label="הגדרות">⚙</button>` : ''}
+  </div>`;
+}
+function payBtn(eid, t){
+  const label = ME === t.from ? 'העברתי' : ME === t.to ? 'קיבלתי' : 'שולם';
+  const mine = ME === t.from || ME === t.to;
+  return `<button class="btn ${mine ? 'btn-green' : 'btn-ghost'} btn-sm" data-act="pay" data-e="${eid}" data-f="${t.from}" data-t="${t.to}" data-a="${t.amt}">${label} ✓</button>`;
+}
+
+function renderHome(){
+  const evs = evList().map(([id,e]) => ({id, e, s:settle(id)})).sort((a,b) => (b.e.at||0)-(a.e.at||0));
+  const mine = [];
+  evs.forEach(({id,e,s}) => s.trs.forEach(t => { if (t.from === ME || t.to === ME) mine.push({id, e, t}); }));
+  const sums = {};
+  mine.forEach(({id,t}) => { const c = curOf(id); sums[c] = sums[c] || {out:0, in:0}; t.from === ME ? sums[c].out += t.amt : sums[c].in += t.amt; });
+
+  let mineHtml;
+  if (mine.length){
+    mineHtml = `<div class="card">${mine.map(({id,e,t}) => {
+      const c = curOf(id), out = t.from === ME;
+      return `<div class="tr"><div class="who">${out ? `אתה מעביר ל<b>${esc(nm(t.to))}</b>` : `<b>${esc(nm(t.from))}</b> מעביר לך`}
+        <div class="dim">${esc(e.name)}</div></div>
+        <span class="amt ${out?'a':'g'}">${fmt(t.amt)} ${c}</span>${payBtn(id,t)}</div>`;
+    }).join('')}
+    <div class="total" style="border:none;border-top:1px solid var(--line);margin:4px 0 0;padding:10px 0 0">
+      <span>${Object.entries(sums).map(([c,v]) => [v.out ? `אתה מעביר ${fmt(v.out)} ${c}` : '', v.in ? `מגיע לך ${fmt(v.in)} ${c}` : ''].filter(Boolean).join(' · ')).join(' | ')}</span></div></div>`;
+  } else mineHtml = `<div class="card muted">אצלך הכול מאוזן 👌</div>`;
+
+  const openEvs = evs.filter(x => status(x.s) !== 'done');
+  const doneEvs = evs.filter(x => status(x.s) === 'done');
+  const shownDone = showAllClosed ? doneEvs : doneEvs.slice(0,5);
+  const row = ({id,e,s}) => {
+    const st = status(s), cnt = present(e).length;
+    const pill = st === 'open' ? `<span class="pill open">${s.trs.length === 1 ? 'נשארה העברה' : `נשארו ${s.trs.length} העברות`}</span>`
+      : st === 'done' ? '<span class="pill done">סגור ✓</span>' : '<span class="pill empty">אין הוצאות</span>';
+    return `<button class="card ev" data-act="open" data-e="${id}"><div class="row"><div class="grow">
+      <div class="name">${esc(e.name)}</div>
+      <div class="muted">${s.n ? `סה"כ ${fmt(s.total)} ${curOf(id)} · ` : ''}${cnt} משתתפים</div></div>${pill}</div></button>`;
+  };
+
+  paint(`${header('התחשבנות 🧾')}${banners()}
+    <div class="sec"><div class="sec-head"><span class="sec-title">פתוח אצלך</span></div>${mineHtml}</div>
+    <div class="sec"><div class="sec-head"><span class="sec-title">ערבים פתוחים</span></div>
+      <div class="stack">${openEvs.length ? openEvs.map(row).join('') : '<div class="empty">אין ערב פתוח. פותחים ערב, וכל אחד מוסיף את מה שהוא שילם.</div>'}</div></div>
+    ${doneEvs.length ? `<div class="sec"><div class="sec-head"><span class="sec-title">סגורים</span>
+      ${doneEvs.length > 5 ? `<button class="link" data-act="all-closed">${showAllClosed ? 'פחות' : `הכול (${doneEvs.length})`}</button>` : ''}</div>
+      <div class="stack">${shownDone.map(row).join('')}</div></div>` : ''}
+    <div class="bar"><button class="btn btn-amber" data-act="new-ev">+ ערב חדש</button></div>`);
+}
+
+function renderEvent(eid){
+  const ev = D.events[eid], c = curOf(eid), s = settle(eid);
+  const pres = present(ev), presSet = new Set(pres);
+  const others = members().filter(id => !presSet.has(id));
+  const open = moreOpen[eid] ?? pres.length < 2;
+
+  const chips = pres.map(id => `<button class="chip on${person(id).guest?' guest':''}" data-act="pres" data-e="${eid}" data-id="${id}">${esc(nm(id))}</button>`).join('')
+    + (open ? others.map(id => `<button class="chip" data-act="pres" data-e="${eid}" data-id="${id}">${esc(nm(id))}</button>`).join('')
+            : (others.length ? `<button class="chip add" data-act="more" data-e="${eid}">+ עוד (${others.length})</button>` : `<button class="chip add" data-act="more" data-e="${eid}">+ אורח</button>`));
+  const guestRow = open ? `<div class="addrow"><input id="guestName" data-keep placeholder="אורח (שם)" autocomplete="off" enterkeyhint="done">
+      <button class="btn btn-ghost" data-act="guest" data-e="${eid}">הוסף</button></div>` : '';
+
+  const xs = exps(eid);
+  const xHtml = xs.length ? xs.map(([xid,x]) => {
+    const ps = partsOf(ev,x), excl = Object.keys(x.excl||{}).filter(id => presSet.has(id));
+    const who = excl.length ? `בלי ${excl.map(id => esc(nm(id))).join(', ')} · ${ps.length} משתתפים` : `מתחלק בין כולם (${ps.length})`;
+    return `<button class="card x" data-act="edit-x" data-e="${eid}" data-x="${xid}">
+      <div class="top2"><span class="d">${esc(x.desc || 'הוצאה')}</span><span class="amt">${fmt(+x.amount)} ${c}</span></div>
+      <div class="muted meta">שילם <b style="color:var(--ink)">${esc(nm(x.payer))}</b> · ${who}</div>
+      ${x.by && x.by !== x.payer ? `<div class="dim">נוסף ע״י ${esc(nm(x.by))}</div>` : ''}</button>`;
+  }).join('') : '<div class="empty">עוד אין הוצאות. כל אחד מוסיף את מה שהוא שילם.</div>';
+
+  const ys = pays(eid);
+  let res = '';
+  if (s.n){
+    res = `<div class="card"><div class="total"><span>סה"כ · ${s.n} הוצאות</span><b>${fmt(s.total)} ${c}</b></div>`;
+    res += s.trs.length ? s.trs.map(t => `<div class="tr"><div class="who"><b>${esc(nm(t.from))}</b><span class="arr">←</span><b>${esc(nm(t.to))}</b></div>
+        <span class="amt g">${fmt(t.amt)} ${c}</span>${payBtn(eid,t)}</div>`).join('')
+      : '<div class="done-box">הכול סגור 🎉</div>';
+    if (ys.length) res += `<div class="lbl" style="margin-top:12px">כבר הועבר</div>` + ys.map(([yid,y]) => `<div class="tr paid"><div class="who">✓ ${esc(nm(y.from))}<span class="arr">←</span>${esc(nm(y.to))}</div>
+        <span class="amt">${fmt(+y.amount)} ${c}</span><button class="link" data-act="unpay" data-e="${eid}" data-y="${yid}">בטל</button></div>`).join('');
+    res += '</div>';
+  } else res = '<div class="empty">ההעברות יופיעו פה לבד</div>';
+
+  const logs = Object.values(D.log).filter(l => l.eid === eid).sort((a,b) => b.at-a.at).slice(0,40);
+  const logHtml = logs.length ? `<details><summary>היסטוריה (${logs.length}) ▾</summary>${logs.map(l => `<div class="log"><b>${esc(l.who)}</b> ${esc(l.t)} <span class="dim">· ${when(l.at)}</span></div>`).join('')}</details>` : '';
+
+  paint(`${header(esc(ev.name), 'ev')}${banners()}
+    <div class="sec"><div class="sec-head"><span class="sec-title">מי פה (${pres.length})</span>
+      ${open && pres.length >= 2 ? `<button class="link" data-act="less" data-e="${eid}">סגור</button>` : ''}</div>
+      <div class="chips">${chips}</div>${guestRow}</div>
+    <div class="sec"><div class="sec-head"><span class="sec-title">מי שילם על מה</span></div><div class="stack">${xHtml}</div></div>
+    <div class="sec"><div class="sec-head"><span class="sec-title">מי מעביר למי</span></div>${res}${logHtml}</div>
+    <div class="bar"><button class="btn btn-ghost" data-act="share-ev" data-e="${eid}">📤 שתף</button>
+      <button class="btn btn-amber" data-act="add-x" data-e="${eid}">+ הוצאה</button></div>`);
+}
+
+function renderSettings(){
+  const ms = members();
+  const hidden = Object.entries(D.people).filter(([,p]) => !p.guest && p.hidden).map(([id]) => id);
+  const logs = Object.values(D.log).filter(l => !l.eid).sort((a,b) => b.at-a.at).slice(0,30);
+  paint(`<div class="top"><button class="icon" data-act="home" aria-label="חזרה">→</button><h1>הגדרות</h1></div>${banners()}
+    <div class="sec"><div class="card row"><div class="grow">אני: <b>${esc(nm(ME))}</b></div><button class="btn btn-ghost btn-sm" data-act="who">החלף</button></div></div>
+    <div class="sec"><div class="sec-head"><span class="sec-title">החבר'ה הקבועים (${ms.length})</span></div>
+      <div class="chips">${ms.map(id => `<button class="chip in" data-act="hide" data-id="${id}" aria-label="הסר את ${esc(nm(id))}">${esc(nm(id))}<span class="rm">✕</span></button>`).join('')}</div>
+      <div class="addrow"><input id="memName" data-keep placeholder="שם (אפשר כמה, עם פסיקים)" autocomplete="off">
+      <button class="btn btn-ghost" data-act="add-mem">הוסף</button></div>
+      ${hidden.length ? `<div class="lbl">הוסרו (הקישו להחזיר)</div><div class="chips">${hidden.map(id => `<button class="chip" data-act="unhide" data-id="${id}">↺ ${esc(nm(id))}</button>`).join('')}</div>` : ''}
+    </div>
+    <div class="sec"><div class="sec-head"><span class="sec-title">קישור לחבר'ה</span></div>
+      <button class="btn btn-ghost wide" data-act="share-link">📤 שלח את הקישור לאפליקציה</button></div>
+    ${DEMO ? '<div class="sec"><button class="btn btn-red wide" data-act="demo-reset">אפס את ההדגמה</button></div>'
+      : `<div class="sec"><div class="sec-head"><span class="sec-title">גיבוי</span></div>
+      <button class="btn btn-ghost wide" data-act="backup">⬇ הורד גיבוי של כל הנתונים</button></div>`}
+    ${logs.length ? `<details><summary>שינויים ברשימה (${logs.length}) ▾</summary>${logs.map(l => `<div class="log"><b>${esc(l.who)}</b> ${esc(l.t)} <span class="dim">· ${when(l.at)}</span></div>`).join('')}</details>` : ''}`);
+}
+
+/* ================= גיליונות ================= */
+let F = null, armed = null;
+function openSheet(html){ $('sheet').innerHTML = html; $('shade').hidden = false; document.body.style.overflow = 'hidden'; }
+function closeSheet(){ $('shade').hidden = true; $('sheet').innerHTML = ''; document.body.style.overflow = ''; F = null; armed = null; }
+
+function sheetNewEvent(){
+  const now = Date.now();
+  const recent = evList().filter(([,e]) => now - (e.at||0) < 12*36e5).sort((a,b) => b[1].at - a[1].at)[0];
+  F = {kind:'ev', cur:'₪'};
+  openSheet(`<h2>ערב חדש</h2>
+    ${recent ? `<div class="card row" style="margin-bottom:6px"><div class="grow muted">כבר נפתח היום: <b style="color:var(--ink)">${esc(recent[1].name)}</b></div>
+      <button class="btn btn-amber btn-sm" data-act="open" data-e="${recent[0]}">פתח אותו</button></div>` : ''}
+    <div class="lbl">שם</div><input id="fName" value="${esc(evName(new Date()))}" autocomplete="off">
+    <div class="lbl">מטבע</div><div class="chips" id="fCurs">${curChips('₪')}</div>
+    <div class="acts"><button class="btn btn-ghost" data-act="close">ביטול</button><button class="btn btn-amber" data-act="create-ev">פתח ערב</button></div>`);
+}
+const curChips = sel => CURS.map(c => `<button class="chip ${c === sel ? 'on' : 'in'}" data-act="f-cur" data-v="${c}">${c}</button>`).join('');
+
+function sheetEvMenu(eid){
+  const ev = D.events[eid]; F = {kind:'evm', eid, cur:ev.cur||'₪'};
+  openSheet(`<h2>${esc(ev.name)}</h2>
+    <div class="lbl">שם</div><input id="fName" value="${esc(ev.name)}" autocomplete="off">
+    <div class="lbl">מטבע</div><div class="chips" id="fCurs">${curChips(F.cur)}</div>
+    <div class="acts"><button class="btn btn-ghost" data-act="close">ביטול</button><button class="btn btn-amber" data-act="save-ev">שמור</button></div>
+    <button class="btn btn-red wide" style="margin-top:22px" data-act="del-ev">מחק את הערב</button>`);
+}
+
+function sheetExpense(eid, xid){
+  const ev = D.events[eid], pres = present(ev);
+  if (!xid && pres.length < 2){ moreOpen[eid] = true; render(); toast('קודם מסמנים מי פה'); return; }
+  const x = xid ? D.expenses[eid][xid] : null;
+  F = {kind:'x', eid, xid, amount: x ? String(x.amount) : '', desc: x ? x.desc||'' : '',
+       payer: x ? x.payer : (pres.includes(ME) ? ME : ''), excl: x ? clone(x.excl||{}) : {}};
+  openSheet(`<h2>${x ? 'עריכת הוצאה' : 'הוצאה חדשה'}</h2>
+    <div class="bigamt"><input id="fAmt" inputmode="decimal" placeholder="0" value="${esc(F.amount)}" autocomplete="off" aria-label="סכום"><span>${curOf(eid)}</span></div>
+    <input id="fDesc" style="margin-top:10px" placeholder="על מה?" value="${esc(F.desc)}" autocomplete="off">
+    <div class="chips" style="margin-top:8px">${QUICK.map(q => `<button class="chip in" data-act="f-quick" data-v="${q}">${q}</button>`).join('')}</div>
+    <div class="lbl">מי שילם</div><div id="fPayer"></div>
+    <div class="lbl"><span>מי בפנים</span><span class="dim">הקישו על מי שלא</span></div><div class="chips" id="fParts"></div>
+    <div class="note" id="fNote"></div>
+    <div class="acts"><button class="btn btn-ghost" data-act="close">ביטול</button><button class="btn btn-amber" data-act="save-x">שמור</button></div>
+    ${x ? `<button class="btn btn-red wide" style="margin-top:22px" data-act="del-x">מחק הוצאה</button>
+      <div class="dim" style="margin-top:10px;text-align:center">נוסף ע״י ${esc(nm(x.by))} · ${when(x.at)}</div>` : ''}`);
+  drawExpense();
+  if (!x) setTimeout(() => $('fAmt') && $('fAmt').focus(), 60);
+}
+function drawExpense(){
+  if (!F || F.kind !== 'x') return;
+  const ev = D.events[F.eid], pres = present(ev);
+  const rest = Object.keys(D.people).filter(id => !pres.includes(id) && (!D.people[id].hidden || id === F.payer) && (!D.people[id].guest || id === F.payer));
+  $('fPayer').innerHTML = `<div class="chips">${pres.map(id => `<button class="chip ${F.payer === id ? 'on' : 'in'}" data-act="f-payer" data-id="${id}">${esc(nm(id))}</button>`).join('')}</div>
+    ${rest.length ? `<select id="fOther" style="margin-top:8px"><option value="">מישהו שלא פה…</option>${rest.map(id => `<option value="${id}" ${F.payer === id ? 'selected' : ''}>${esc(nm(id))}</option>`).join('')}</select>` : ''}`;
+  $('fParts').innerHTML = pres.map(id => `<button class="chip ${F.excl[id] ? 'out' : 'in'}" data-act="f-excl" data-id="${id}">${esc(nm(id))}</button>`).join('');
+  noteExpense();
+}
+function noteExpense(){
+  if (!F || F.kind !== 'x' || !$('fNote')) return;
+  const ps = present(D.events[F.eid]).filter(id => !F.excl[id]), a = parseAmt(F.amount);
+  $('fNote').textContent = !ps.length ? 'צריך לפחות משתתף אחד' : a > 0 ? `${ps.length} משתתפים · ${fmt(a/ps.length)} ${curOf(F.eid)} לאחד` : `${ps.length} משתתפים`;
+}
+
+/* ================= פעולות ================= */
+function createEvent(){
+  const name = ($('fName').value || '').trim() || evName(new Date());
+  const eid = uid();
+  W({['events/'+eid]: {name, at:Date.now(), by:ME, cur:F.cur, present:{[ME]:true}}}, 'פתח את הערב', eid);
+  closeSheet(); moreOpen[eid] = true; location.hash = '#/e/' + eid;
+}
+function saveEvent(){
+  const ev = D.events[F.eid], name = ($('fName').value || '').trim() || ev.name, up = {}, ch = [];
+  if (name !== ev.name){ up[`events/${F.eid}/name`] = name; ch.push(`שם: ${name}`); }
+  if (F.cur !== (ev.cur||'₪')){ up[`events/${F.eid}/cur`] = F.cur; ch.push(`מטבע: ${F.cur}`); }
+  if (ch.length) W(up, 'עדכן ' + ch.join(', '), F.eid);
+  closeSheet();
+}
+function togglePresence(eid, id){
+  const ev = D.events[eid], on = !!(ev.present||{})[id];
+  W({[`events/${eid}/present/${id}`]: on ? null : true}, exps(eid).length ? (on ? `הוריד את ${nm(id)} מהערב` : `הוסיף את ${nm(id)} לערב`) : '', eid);
+}
+function findOrCreate(name, guest, up){
+  const ex = Object.entries(D.people).find(([,p]) => p.name.trim() === name);
+  if (ex){ if (ex[1].hidden && !guest) up[`people/${ex[0]}/hidden`] = null; return ex[0]; }
+  const id = uid(); up['people/'+id] = {name, guest:!!guest, at:Date.now()}; return id;
+}
+function addGuest(eid){
+  const name = ($('guestName').value || '').trim().replace(/[.#$\[\]\/]/g,'').slice(0,30);
+  if (!name) return;
+  const up = {}, id = findOrCreate(name, true, up);
+  up[`events/${eid}/present/${id}`] = true;
+  W(up, `הוסיף את ${name} לערב`, eid); $('guestName').value = '';
+}
+function saveExpense(){
+  const a = parseAmt(F.amount), ev = D.events[F.eid], ps = present(ev).filter(id => !F.excl[id]);
+  if (!(a > 0)) return toast('חסר סכום');
+  if (a > 100000) return toast('סכום גבוה מדי');
+  if (!F.payer) return toast('מי שילם?');
+  if (!ps.length) return toast('צריך לפחות משתתף אחד');
+  const desc = F.desc.trim().slice(0,60), c = curOf(F.eid);
+  const excl = {}; Object.keys(F.excl).forEach(id => { if (F.excl[id]) excl[id] = true; });
+  const p = `expenses/${F.eid}/`;
+  if (!F.xid){
+    const xid = uid();
+    W({[p+xid]: {payer:F.payer, amount:a, desc, excl, by:ME, at:Date.now()}},
+      `הוסיף: ${desc||'הוצאה'} ${fmt(a)} ${c} (שילם ${nm(F.payer)})`, F.eid);
+  } else {
+    const x = D.expenses[F.eid][F.xid], up = {}, ch = [];
+    if (+x.amount !== a){ up[p+F.xid+'/amount'] = a; ch.push(`${fmt(+x.amount)}←${fmt(a)} ${c}`); }
+    if ((x.desc||'') !== desc){ up[p+F.xid+'/desc'] = desc; ch.push(`שם: ${desc||'הוצאה'}`); }
+    if (x.payer !== F.payer){ up[p+F.xid+'/payer'] = F.payer; ch.push(`שילם: ${nm(F.payer)}`); }
+    const oldEx = Object.keys(x.excl||{}).sort().join(), newEx = Object.keys(excl).sort().join();
+    if (oldEx !== newEx){ up[p+F.xid+'/excl'] = Object.keys(excl).length ? excl : null; ch.push('מי בפנים השתנה'); }
+    if (ch.length) W(up, `ערך את "${x.desc||'הוצאה'}": ${ch.join(', ')}`, F.eid);
+  }
+  closeSheet();
+}
+function deleteExpense(){
+  const {eid, xid} = F, x = D.expenses[eid][xid];
+  if (armed !== 'del-x'){ armed = 'del-x'; const b = document.querySelector('[data-act="del-x"]'); b.textContent = 'בטוח? הקישו שוב'; return; }
+  W({[`expenses/${eid}/${xid}/deleted`]: true}, `מחק: ${x.desc||'הוצאה'} ${fmt(+x.amount)} ${curOf(eid)}`, eid);
+  closeSheet();
+  toast('ההוצאה נמחקה', () => W({[`expenses/${eid}/${xid}/deleted`]: null}, `החזיר: ${x.desc||'הוצאה'}`, eid));
+}
+function deleteEvent(){
+  const eid = F.eid, ev = D.events[eid];
+  if (armed !== 'del-ev'){ armed = 'del-ev'; document.querySelector('[data-act="del-ev"]').textContent = 'בטוח? הקישו שוב'; return; }
+  W({[`events/${eid}/deleted`]: true}, `מחק את הערב ${ev.name}`, eid);
+  closeSheet(); location.hash = '';
+  toast('הערב נמחק', () => W({[`events/${eid}/deleted`]: null}, `החזיר את הערב ${ev.name}`, eid));
+}
+function markPaid(eid, from, to, amt){
+  const yid = uid(), c = curOf(eid);
+  W({[`payments/${eid}/${yid}`]: {from, to, amount:amt, by:ME, at:Date.now()}}, `סימן: ${nm(from)} העביר ל${nm(to)} ${fmt(amt)} ${c}`, eid);
+  toast('נרשם ✓', () => W({[`payments/${eid}/${yid}/deleted`]: true}, `ביטל: ${nm(from)} ל${nm(to)} ${fmt(amt)} ${c}`, eid));
+}
+function unpay(eid, yid){
+  const y = D.payments[eid][yid], c = curOf(eid);
+  W({[`payments/${eid}/${yid}/deleted`]: true}, `ביטל: ${nm(y.from)} ל${nm(y.to)} ${fmt(+y.amount)} ${c}`, eid);
+  toast('הסימון בוטל', () => W({[`payments/${eid}/${yid}/deleted`]: null}, `החזיר: ${nm(y.from)} ל${nm(y.to)} ${fmt(+y.amount)} ${c}`, eid));
+}
+function splitNames(s){ return [...new Set(String(s||'').split(/[,\n،]+/).map(n => n.trim().replace(/[.#$\[\]\/]/g,'').slice(0,30)).filter(Boolean))]; }
+function addMembers(src){
+  const names = splitNames(src); if (!names.length) return false;
+  const up = {}; let t = Date.now();
+  names.forEach(n => {
+    const ex = Object.entries(D.people).find(([,p]) => p.name.trim() === n);
+    if (ex){ up[`people/${ex[0]}/guest`] = false; if (ex[1].hidden) up[`people/${ex[0]}/hidden`] = null; }
+    else up['people/' + uid() + (t++).toString(36).slice(-2)] = {name:n, guest:false, at:t};
+  });
+  W(up, `הוסיף לחבר'ה: ${names.join(', ')}`); return true;
+}
+function linkTo(hash){
+  const base = location.origin + location.pathname;
+  return DEMO ? base + '?demo' + (hash||'') : `${base}?g=${encodeURIComponent(ROOM)}${hash||''}`;
+}
+function eventText(eid){
+  const ev = D.events[eid], s = settle(eid), c = curOf(eid);
+  let t = `💰 ${ev.name} · סה"כ ${fmt(s.total)} ${c}\n`;
+  if (!s.n) t += 'עוד אין הוצאות\n';
+  else if (s.trs.length){ t += '\nנשאר להעביר:\n'; s.trs.forEach(x => t += `• ${nm(x.from)} מעביר ל${nm(x.to)}: ${fmt(x.amt)} ${c}\n`); }
+  else t += '\nהכול סגור ✅\n';
+  const ys = pays(eid);
+  if (ys.length){ t += '\nכבר הועבר:\n'; ys.forEach(([,y]) => t += `✓ ${nm(y.from)} ל${nm(y.to)}: ${fmt(+y.amount)} ${c}\n`); }
+  const xs = exps(eid);
+  if (xs.length){
+    t += '\n📋 הוצאות:\n';
+    xs.forEach(([,x]) => { const ex = Object.keys(x.excl||{}).filter(id => (ev.present||{})[id]);
+      t += `• ${nm(x.payer)} · ${x.desc||'הוצאה'} · ${fmt(+x.amount)} ${c}${ex.length ? ` (בלי ${ex.map(nm).join(', ')})` : ''}\n`; });
+  }
+  t += `\nמי שהעביר מסמן ✓ כאן:\n${linkTo('#/e/' + eid)}`;
+  return t;
+}
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(_){} ta.remove(); }
+}
+async function share(text){
+  if (navigator.share){ try { await navigator.share({text}); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+  await copy(text); toast('הועתק — הדביקו בקבוצה');
+}
+function backup(){
+  const blob = new Blob([JSON.stringify(D, null, 1)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `hitchashbenut-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ================= טוסט ================= */
+let tTimer = null;
+function toast(msg, undo){
+  $('toastMsg').textContent = msg;
+  const u = $('toastUndo'); u.hidden = !undo; u.onclick = () => { undo(); hideToast(); };
+  $('toast').classList.add('show'); clearTimeout(tTimer); tTimer = setTimeout(hideToast, undo ? 5000 : 2200);
+}
+function hideToast(){ $('toast').classList.remove('show'); }
+
+/* ================= אירועים ================= */
+document.addEventListener('click', e => {
+  if (e.target === $('shade')) return closeSheet();
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const {act, e:eid, id, x, y, f, t, a, v} = b.dataset;
+  switch (act){
+    case 'room': {
+      const raw = ($('roomIn').value || '').trim(); let g = raw;
+      try { const u = new URL(raw); g = u.searchParams.get('g') || ''; } catch(_){}
+      if (!g || g.length < 10) return toast('הקישור לא תקין');
+      lsSet('hb-room', g); location.href = location.pathname + '?g=' + encodeURIComponent(g); return;
+    }
+    case 'setup': { if (!addMembers($('setupNames').value)) toast('כתבו לפחות שם אחד'); return; }
+    case 'me': return setMe(id);
+    case 'me-new': {
+      const n = splitNames($('whoName').value)[0]; if (!n) return toast('כתבו שם');
+      const up = {}, pid = findOrCreate(n, true, up); if (Object.keys(up).length) W(up, `הצטרף: ${n}`); return setMe(pid);
+    }
+    case 'who': ME = ''; return render();
+    case 'settings': location.hash = '#/s'; return;
+    case 'home': location.hash = ''; return;
+    case 'open': closeSheet(); location.hash = '#/e/' + eid; return;
+    case 'all-closed': showAllClosed = !showAllClosed; return render();
+    case 'new-ev': return sheetNewEvent();
+    case 'create-ev': return createEvent();
+    case 'ev-menu': return sheetEvMenu(decodeURIComponent(location.hash.slice(4)));
+    case 'save-ev': return saveEvent();
+    case 'del-ev': return deleteEvent();
+    case 'f-cur': F.cur = v; $('fCurs').innerHTML = curChips(v); return;
+    case 'more': moreOpen[eid] = true; return render();
+    case 'less': moreOpen[eid] = false; return render();
+    case 'pres': return togglePresence(eid, id);
+    case 'guest': return addGuest(eid);
+    case 'add-x': return sheetExpense(eid);
+    case 'edit-x': return sheetExpense(eid, x);
+    case 'f-payer': F.payer = id; return drawExpense();
+    case 'f-excl': F.excl[id] = !F.excl[id]; return drawExpense();
+    case 'f-quick': F.desc = v; $('fDesc').value = v; return;
+    case 'save-x': return saveExpense();
+    case 'del-x': return deleteExpense();
+    case 'close': return closeSheet();
+    case 'pay': return markPaid(eid, f, t, +a);
+    case 'unpay': return unpay(eid, y);
+    case 'share-ev': return share(eventText(eid));
+    case 'share-link': return share(`התחשבנות של החבורה — כל אחד מוסיף מה ששילם ומסמן מה שהעביר:\n${linkTo('')}`);
+    case 'backup': return backup();
+    case 'demo-reset': store.reset(); ME = ''; lsSet(ME_KEY(), ''); location.hash = ''; return;
+    case 'hide': {
+      const n = nm(id); W({[`people/${id}/hidden`]: true}, `הסיר מהחבר'ה: ${n}`);
+      return toast(`${n} הוסר`, () => W({[`people/${id}/hidden`]: null}, `החזיר לחבר'ה: ${n}`));
+    }
+    case 'unhide': return W({[`people/${id}/hidden`]: null}, `החזיר לחבר'ה: ${nm(id)}`);
+    case 'add-mem': { if (addMembers($('memName').value)) $('memName').value = ''; return; }
+  }
+});
+document.addEventListener('input', e => {
+  if (!F) return;
+  if (e.target.id === 'fAmt'){ F.amount = e.target.value; noteExpense(); }
+  if (e.target.id === 'fDesc') F.desc = e.target.value;
+});
+document.addEventListener('change', e => { if (e.target.id === 'fOther' && F){ F.payer = e.target.value || F.payer; drawExpense(); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('shade').hidden) closeSheet();
+  if (e.key === 'Enter' && e.target.id === 'guestName'){ const eid = decodeURIComponent(location.hash.slice(4)); addGuest(eid); }
+  if (e.key === 'Enter' && e.target.id === 'memName'){ if (addMembers(e.target.value)) e.target.value = ''; }
+  if (e.key === 'Enter' && e.target.id === 'whoName') document.querySelector('[data-act="me-new"]').click();
+});
+addEventListener('hashchange', () => { closeSheet(); render(); scrollTo(0,0); });
+
+/* ================= הפעלה ================= */
+async function boot(){
+  if (!ROOM) return render();
+  try { store = DEMO ? localStore() : await fbStore(); }
+  catch(err){ console.error(err); return paint('<div class="center">לא הצלחתי להתחבר. בדקו אינטרנט ורעננו.</div>'); }
+  const slow = setTimeout(() => { if (!loaded) paint('<div class="center">לוקח זמן… בדקו שיש אינטרנט ורעננו.</div>'); }, 10000);
+  store.onConn(v => {
+    clearTimeout(offTimer);
+    if (v){ if (!online){ online = true; render(); } }
+    else offTimer = setTimeout(() => { online = false; render(); }, 3000);
+  });
+  store.listen(data => {
+    clearTimeout(slow);
+    D = {people:{}, events:{}, expenses:{}, payments:{}, log:{}, ...data};
+    loaded = true; render();
+    if (F && F.kind === 'x' && D.events[F.eid]) drawExpense();
+  }, err => { clearTimeout(slow); console.error(err); paint('<div class="center">אין גישה. פתחו את הקישור מהקבוצה.</div>'); });
+}
+boot();
 </script>
 </body>
 </html>
