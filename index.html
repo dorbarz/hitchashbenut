@@ -103,13 +103,13 @@
   .tr + .tr{border-top:1px solid var(--line)}
   .tr .who{flex:1; font-size:16px}
   .tr .amt{font-weight:700; font-size:17px}
-  .tr.done .who,.tr.done .amt{color:var(--dim)}
-  .tick{width:42px; height:42px; border-radius:50%; border:2px solid var(--dim); background:transparent; flex:none;
-    display:inline-flex; align-items:center; justify-content:center; font-size:19px; font-weight:800; color:transparent}
-  .tr.done .tick{background:var(--ok); border-color:var(--ok); color:var(--pri-ink)}
-  .tr.part .tick{border-color:var(--amber)}
-  .note{font-size:13px; color:var(--amber); padding:0 16px 10px}
-  .alldone{padding:13px 16px; color:var(--ok); font-weight:700; background:var(--ok-bg); border-radius:14px; margin-bottom:10px}
+  .bit{display:inline-flex; align-items:center; gap:6px; background:#0BB4C9; color:#fff; border:none; border-radius:999px; padding:7px 14px;
+    font-size:14px; font-weight:700; text-decoration:none; white-space:nowrap}
+  .dm{width:42px; height:42px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center;
+    background:var(--ok-bg); border:1.5px solid var(--ok); text-decoration:none; font-size:18px}
+  .bit.add{background:transparent; color:var(--mut); border:1.5px dashed var(--line); font-weight:600}
+  .steps{font-size:14px; color:var(--mut); line-height:1.6; margin:0 0 12px; padding-inline-start:18px}
+  .steps b{color:var(--ink)}
   .tip{font-size:13px; color:var(--mut); margin:10px 2px 0}
 
   .bar{position:fixed; bottom:0; right:0; left:0; padding:12px 16px calc(12px + env(safe-area-inset-bottom));
@@ -265,28 +265,6 @@ function greedy(r){
   }
   return trs;
 }
-// אם שינו הוצאה אחרי שכבר סימנו ✓ — מה שסומן נשאר, ונוסף רק ההפרש
-function plan(eid, data = D){
-  const s = settleIn(data, eid), pm = data.payments[eid] || {};
-  const act = Object.entries(pm).filter(([,p]) => !p.deleted && +p.amount > 0);
-  const byKey = new Map(s.trs.map(t => [t.from + '_' + t.to, t]));
-  const changed = !act.every(([k,p]) => byKey.has(k) && +p.amount === byKey.get(k).amt);
-  let rows;
-  if (!changed){
-    rows = s.trs.map(t => { const p = pm[t.from + '_' + t.to]; return {...t, paid: p && !p.deleted ? +p.amount : 0}; });
-  } else {
-    const net = {...s.r};
-    act.forEach(([,p]) => { net[p.from] = (net[p.from]||0) + +p.amount; net[p.to] = (net[p.to]||0) - +p.amount; });
-    const m = new Map();
-    act.forEach(([k,p]) => m.set(k, {from:p.from, to:p.to, paid:+p.amount, amt:+p.amount}));
-    greedy(net).forEach(t => { const k = t.from + '_' + t.to; m.has(k) ? m.get(k).amt += t.amt : m.set(k, {...t, paid:0}); });
-    rows = [...m.values()];
-  }
-  rows = rows.map(r => ({...r, done: r.paid >= r.amt, part: r.paid > 0 && r.paid < r.amt}));
-  const left = rows.filter(r => !r.done).length;
-  return {...s, rows, left, changed, status: !s.n ? 'empty' : left ? 'open' : 'done'};
-}
-
 /* ================= כתיבה ================= */
 function W(up){ Promise.resolve(store.write(up)).catch(err => { console.error(err); toast('לא נשמר. בדקו חיבור ונסו שוב'); }); }
 
@@ -347,9 +325,8 @@ function draw(){
     ['people','xs','res'].forEach(id => $(id).innerHTML = '');
     return drawSheet();
   }
-  const ev = D.events[eid], P = plan(eid);
-  const pill = P.status === 'open' ? `<span class="pill open">${P.left === 1 ? 'נשארה העברה' : `נשארו ${P.left} העברות`}</span>`
-    : P.status === 'done' ? '<span class="pill done">סגור ✓</span>' : '';
+  const ev = D.events[eid], P = settleIn(D, eid);
+  const pill = P.n ? `<span class="pill empty num">${fmt(P.total)} ₪</span>` : '';
   $('ev').innerHTML = `<button class="evpill" data-act="evs"><span class="n">${esc(ev.name)}</span>${pill}<span class="chev">ערבים ▾</span></button>`;
   setHTML($('people'), peopleHTML(eid, ev), false);
   setHTML($('xs'), expensesHTML(eid, ev), true);
@@ -373,9 +350,9 @@ function peopleHTML(eid, ev){
   return `<div class="sec"><div class="sh"><h2>מי פה הערב (${on.size})</h2><button class="lnk" data-act="all-in">${allOn ? 'נקה' : 'כולם'}</button></div>
     <div class="chips">${ms.map(id => `<button class="chip${on.has(id) ? ' on' : ''}" data-act="pres" data-id="${id}" aria-pressed="${on.has(id)}">${esc(nm(id))}</button>`).join('')}
       ${gOn.map(id => `<button class="chip on g" data-act="pres" data-id="${id}" aria-pressed="true">${esc(nm(id))}</button>`).join('')}
-      ${gOff.map(id => `<button class="chip g" data-act="pres" data-id="${id}" aria-pressed="false">${esc(nm(id))}</button>`).join('')}
-      <button class="chip add" data-act="guest-box">＋ אורח</button></div>
-    ${UI.guestBox ? `<div class="row" style="margin-top:10px"><input id="guestName" placeholder="שם האורח" autocomplete="off" enterkeyhint="done">
+      <button class="chip add" data-act="guest-box" aria-expanded="${UI.guestBox}">＋ אורח</button></div>
+    ${UI.guestBox ? `${gOff.length ? `<div class="chips" style="margin-top:10px">${gOff.map(id => `<button class="chip g in" data-act="pres" data-id="${id}">＋ ${esc(nm(id))}</button>`).join('')}</div>` : ''}
+      <div class="row" style="margin-top:10px"><input id="guestName" placeholder="אורח חדש: שם" autocomplete="off" enterkeyhint="done">
       <button class="btn btn-soft" data-act="guest">הוסף</button></div>` : ''}
   </div>`;
 }
@@ -417,25 +394,27 @@ function expensesHTML(eid, ev){
 // שורה ריקה שתמיד מחכה בסוף. נשמרת ברגע שיש מי שילם + סכום.
 function draftOf(eid){ return UI.drafts[eid] || (UI.drafts[eid] = {id: uid(), payer:'', amount:'', desc:''}); }
 
+function dmText(eid, P, from){
+  const mine = P.trs.filter(r => r.from === from);
+  return `היי ${nm(from)} 👋\nהתחשבנות ${D.events[eid].name}:\n` + mine.map(r => `ל${nm(r.to)} ${fmt(r.amt)} ₪`
+    + (payLink(r.to) ? `\nביט ל${nm(r.to)} 👉 ${payLink(r.to)}` : '')).join('\n');
+}
+function payLink(id){ const l = D.people[id] && D.people[id].pay; return l && /^https:\/\//.test(l) ? l : ''; }
 function resultsHTML(eid, P){
-  const c = '₪';
   let h = `<div class="sec" style="margin-top:26px"><div class="sh"><h2>מי מעביר למי</h2></div>`;
   if (!P.n) return h + '<div class="empty">ההעברות יופיעו פה לבד</div></div>';
-  h += `<div class="total"><span>סה"כ הערב · ${P.n} הוצאות</span><b class="num">${fmt(P.total)} ${c}</b></div>`;
-  if (P.status === 'done') h += '<div class="alldone">✓ כולם העבירו. הערב סגור</div>';
-  if (!P.rows.length) h += '<div class="empty">מאוזן. אין העברות 🎉</div>';
-  if (P.changed && P.left) h += '<div class="tip" style="color:var(--amber); margin:0 2px 10px">שינו הוצאה אחרי שהתחילו להעביר. מה שסומן נשאר ✓, ונוסף רק ההפרש.</div>';
-  const groups = {}; P.rows.forEach(r => (groups[r.to] = groups[r.to] || []).push(r));
+  if (!P.trs.length) return h + '<div class="empty">מאוזן. אין העברות 🎉</div></div>';
+  const groups = {}; P.trs.forEach(r => (groups[r.to] = groups[r.to] || []).push(r));
   const sum = rs => rs.reduce((s,r) => s + r.amt, 0);
   h += Object.entries(groups).sort((a,b) => sum(b[1]) - sum(a[1])).map(([to, rs]) => {
-    const got = rs.reduce((s,r) => s + Math.min(r.paid, r.amt), 0);
-    return `<div class="card grp"><div class="gh"><span class="t">מעבירים ל${esc(nm(to))}</span><span class="s num">${got ? `התקבלו ${fmt(got)} מתוך ` : ''}${fmt(sum(rs))} ${c}</span></div>
-      ${rs.map(r => `<div class="tr${r.done ? ' done' : ''}${r.part ? ' part' : ''}"><div class="who">${esc(nm(r.from))}</div><span class="amt num">${fmt(r.amt)} ${c}</span>
-        <button class="tick" data-act="pay" data-f="${r.from}" data-t="${r.to}" data-a="${r.amt}" aria-pressed="${r.done}" aria-label="${r.done ? 'בטל סימון' : 'סמן שהעביר'}: ${esc(nm(r.from))} ל${esc(nm(r.to))}">✓</button></div>
-        ${r.part ? `<div class="note">כבר העביר ${fmt(r.paid)}, נשאר עוד ${fmt(r.amt - r.paid)} ${c}</div>` : ''}`).join('')}</div>`;
+    const l = payLink(to);
+    const bit = l ? `<a class="bit" href="${esc(l)}" target="_blank" rel="noopener">ביט ↗</a>`
+      : `<button class="bit add" data-act="pay-link" data-id="${to}">＋ קישור ביט</button>`;
+    return `<div class="card grp"><div class="gh"><span class="t">מעבירים ל${esc(nm(to))} <span class="s num">· ${fmt(sum(rs))} ₪</span></span>${bit}</div>
+      ${rs.map(r => `<div class="tr"><div class="who">${esc(nm(r.from))}</div><span class="amt num">${fmt(r.amt)} ₪</span>
+        <a class="dm" href="https://wa.me/?text=${encodeURIComponent(dmText(eid, P, r.from))}" target="_blank" rel="noopener" aria-label="הודעה אישית ל${esc(nm(r.from))}">💬</a></div>`).join('')}</div>`;
   }).join('');
-  if (P.rows.length && P.status !== 'done') h += '<div class="tip">מי שהעביר, לוחצים על העיגול שלו ✓</div>';
-  return h + '</div>';
+  return h + '<p class="tip">💬 שולח הודעה אישית בוואטסאפ עם הסכום והקישור לביט</p></div>';
 }
 
 /* ================= גיליונות: ערבים, הגדרות ================= */
@@ -450,9 +429,8 @@ function drawSheet(){
     h = `<h3><span>ערבים</span><button class="ib" data-act="close" aria-label="סגור">✕</button></h3>
       <button class="btn btn-pri wide" data-act="new-ev">＋ ערב חדש</button>
       <div class="lbl">כל הערבים</div>
-      ${evList().map(([id, e]) => { const p = plan(id);
-        const pill = p.status === 'open' ? `<span class="pill open">נשארו ${p.left}</span>` : p.status === 'done' ? '<span class="pill done">סגור ✓</span>' : '<span class="pill empty">ריק</span>';
-        return `<button class="evrow${id === eid ? ' cur' : ''}" data-act="pick-ev" data-e="${id}"><span class="n">${esc(e.name)}</span><span class="num" style="color:var(--mut); font-size:14px">${p.n ? fmt(p.total) + ' ₪' : ''}</span>${pill}</button>`;
+      ${evList().map(([id, e]) => { const p = settleIn(D, id);
+        return `<button class="evrow${id === eid ? ' cur' : ''}" data-act="pick-ev" data-e="${id}"><span class="n">${esc(e.name)}</span><span class="num" style="color:var(--mut); font-size:14px">${p.n ? fmt(p.total) + ' ₪' : 'ריק'}</span></button>`;
       }).join('') || '<div class="empty">אין ערבים</div>'}
       ${ev ? `<div class="lbl">הערב הנוכחי</div>
         <div class="row"><input id="evName" value="${esc(ev.name)}" aria-label="שם הערב" autocomplete="off"><button class="btn btn-soft" data-act="rename">שמור שם</button></div>
@@ -466,9 +444,20 @@ function drawSheet(){
       ${gs.length ? `<div class="lbl">אורחים · לחיצה הופכת לקבוע</div>
         <div class="chips">${gs.map(id => `<button class="chip g sm" data-act="promote" data-id="${id}">${esc(nm(id))} ↑</button>`).join('')}</div>` : ''}
       ${hidden.length ? `<div class="lbl">הוסרו · לחיצה מחזירה</div><div class="chips">${hidden.map(id => `<button class="chip sm" data-act="unhide" data-id="${id}">↺ ${esc(nm(id))}</button>`).join('')}</div>` : ''}
+      <div class="lbl">קישורי ביט · לחיצה מוסיפה או משנה</div>
+      <div class="chips">${[...ms, ...gs].map(id => `<button class="chip sm ${payLink(id) ? 'on' : 'in'}" data-act="pay-link" data-id="${id}">${esc(nm(id))}${payLink(id) ? ' ✓' : ''}</button>`).join('')}</div>
       <div class="lbl">הקישור לחבר'ה</div>
       <button class="btn btn-soft wide" data-act="share-link">↗︎ שתף את הקישור לאפליקציה</button>
       ${DEMO ? '' : '<button class="btn btn-soft wide" style="margin-top:10px" data-act="backup">⬇︎ גיבוי של כל הנתונים</button>'}`;
+  }
+  if (UI.sheet === 'pay'){
+    const id = UI.payFor, l = payLink(id);
+    h = `<h3><span>קישור ביט של ${esc(nm(id))}</span><button class="ib" data-act="close" aria-label="סגור">✕</button></h3>
+      <ol class="steps"><li>פותחים את <b>ביט</b> ולוחצים <b>עוד</b> (שלוש הנקודות)</li><li><b>קוד ה-QR הקבוע שלי לקבלת כסף</b></li>
+        <li>לוחצים על הקוד עצמו. הקישור מועתק</li><li>מדביקים כאן</li></ol>
+      <input id="payIn" value="${esc(l)}" placeholder="הדביקו כאן את הקישור" autocomplete="off" inputmode="url" dir="ltr">
+      <div class="row" style="margin-top:12px"><button class="btn btn-pri grow" data-act="pay-save">שמור</button>${l ? '<button class="btn btn-red" data-act="pay-del">הסר</button>' : ''}</div>
+      <p class="tip">ככה מי שמעביר ל${esc(nm(id))} לוחץ "ביט" ונכנס ישר אליו. גם יופיע בהודעה לקבוצה. אפשר גם קישור של פייבוקס.</p>`;
   }
   const t = typing();
   if (t && s.contains(t)) return;
@@ -479,7 +468,7 @@ function drawSheet(){
 function newEvent(){
   const cur0 = curEid(), ev0 = D.events[cur0], btn = $('newBtn');
   if (ev0 && Date.now() - (ev0.at||0) < 12*36e5 && !exps(cur0).length){ closeSheet(); return toast('הערב הזה עוד ריק, אפשר להתחיל בו'); }
-  if (ev0 && plan(cur0).left && !UI.newArmed && !UI.sheet){
+  if (ev0 && Date.now() - (ev0.at||0) < 12*36e5 && !UI.newArmed && !UI.sheet){
     UI.newArmed = true; if (btn) btn.textContent = 'בטוח? הקש שוב';
     return setTimeout(() => { UI.newArmed = false; if ($('newBtn')) $('newBtn').textContent = 'ערב חדש'; }, 3000);
   }
@@ -553,15 +542,6 @@ function xDelete(xid){
   W({[`expenses/${eid}/${xid}/deleted`]: true});
   if (+x.amount > 0 || x.payer) toast('ההוצאה נמחקה', () => W({[`expenses/${eid}/${xid}/deleted`]: null}));
 }
-function togglePay(from, to, amt){
-  const eid = curEid(), k = from + '_' + to;
-  if (!once('pay' + eid + k, 900)) return;
-  const p = (D.payments[eid]||{})[k];
-  if (p && !p.deleted && +p.amount >= amt){
-    W({[`payments/${eid}/${k}/deleted`]: true});
-    toast('הסימון בוטל', () => W({[`payments/${eid}/${k}`]: {from, to, amount:amt, at:Date.now()}}));
-  } else W({[`payments/${eid}/${k}`]: {from, to, amount:amt, at:Date.now()}});
-}
 function addMembers(src){
   const names = [...new Set(String(src||'').split(/[,\n،]+/).map(cleanName).filter(Boolean))];
   if (!names.length || !once('mem' + names.join(), 2000)) return false;
@@ -575,21 +555,20 @@ function addMembers(src){
 }
 const link = () => DEMO ? location.origin + location.pathname + '?demo' : `${location.origin}${location.pathname}?g=${encodeURIComponent(ROOM)}`;
 function msgText(){
-  const eid = curEid(), ev = D.events[eid], P = plan(eid);
+  const eid = curEid(), ev = D.events[eid], P = settleIn(D, eid);
   let t = `💰 ${ev.name} · ${fmt(P.total)} ₪\n`;
   if (!P.n) return t + '\nעוד אין הוצאות';
-  if (P.status === 'done') t += '\nהכול שולם ✅\n';
-  else if (!P.rows.length) t += '\nמאוזן, אין העברות ✅\n';
+  if (!P.trs.length) t += '\nמאוזן, אין העברות ✅\n';
   else {
-    const groups = {}; P.rows.filter(r => !r.done).forEach(r => (groups[r.to] = groups[r.to] || []).push(r));
-    t += '\n' + Object.entries(groups).map(([to, rs]) => `ל${nm(to)}: ${rs.map(r => `${nm(r.from)} ${fmt(r.amt - r.paid)}`).join(' · ')}`).join('\n') + '\n';
+    const groups = {}; P.trs.forEach(r => (groups[r.to] = groups[r.to] || []).push(r));
+    t += '\n' + Object.entries(groups).map(([to, rs]) => `ל${nm(to)}: ${rs.map(r => `${nm(r.from)} ${fmt(r.amt)}`).join(' · ')}`
+      + (payLink(to) ? `\n👉 ביט ל${nm(to)}: ${payLink(to)}` : '')).join('\n\n') + '\n';
   }
   const items = exps(eid).filter(([,x]) => x.payer && +x.amount > 0).map(([,x]) => {
     const ex = x.only ? present(ev).filter(id => !x.only[id]) : Object.keys(x.excl||{}).filter(id => (ev.present||{})[id]);
     return `${x.desc || 'הוצאה'} ${fmt(+x.amount)} (${nm(x.payer)}${ex.length ? `, בלי ${ex.map(nm).join(', ')}` : ''})`;
   });
-  t += `\n📋 ${items.join(' · ')}\n`;
-  t += `\n✓ מי שהעביר מסמן פה: ${link()}&e=${eid}`;
+  t += `\n📋 ${items.join(' · ')}`;
   return t;
 }
 async function copy(text){
@@ -619,6 +598,13 @@ document.addEventListener('click', e => {
   switch (act){
     case 'setup': if (!addMembers($('setupNames').value)) toast('כתבו לפחות שם אחד'); return;
     case 'settings': return openSheet('settings');
+    case 'pay-link': UI.payFor = id; openSheet('pay'); setTimeout(() => { const i = $('payIn'); if (i && !i.value) i.focus(); }, 80); return;
+    case 'pay-save': {
+      const v = ($('payIn').value || '').trim(), m = v.match(/https:\/\/\S+/);
+      if (!m) return toast('צריך להדביק קישור שמתחיל ב-https');
+      W({[`people/${UI.payFor}/pay`]: m[0].slice(0,300)}); toast('נשמר'); return closeSheet();
+    }
+    case 'pay-del': W({[`people/${UI.payFor}/pay`]: null}); return closeSheet();
     case 'evs': return openSheet('evs');
     case 'close': return closeSheet();
     case 'new-ev': return newEvent();
@@ -630,13 +616,12 @@ document.addEventListener('click', e => {
       return toast('הערב נמחק', () => { W({[`events/${id0}/deleted`]: null}); UI.cur = id0; lsSet('hb-cur-' + ROOM, id0); draw(); });
     }
     case 'all-in': return allIn();
-    case 'pres': return togglePres(id);
+    case 'pres': if (UI.guestBox && D.people[id] && D.people[id].guest && !(D.events[curEid()].present||{})[id]) UI.guestBox = false; return togglePres(id);
     case 'guest-box': UI.guestBox = !UI.guestBox; draw(); if (UI.guestBox && $('guestName')) $('guestName').focus(); return;
     case 'guest': return addGuest();
     case 'x-parts': UI.parts[x] = !UI.parts[x]; return draw();
     case 'x-part': return xPart(x, id);
     case 'x-del': return xDelete(x);
-    case 'pay': return togglePay(f, t, +a);
     case 'copy': if (!once('copy', 800)) return; copy(msgText()).then(ok => toast(ok ? 'ההודעה הועתקה. הדביקו בקבוצה' : 'לא הצלחתי להעתיק')); return;
     case 'share-link': return share(`התחשבנות של החבורה:\n${link()}`);
     case 'backup': { const blob = new Blob([JSON.stringify(D, null, 1)], {type:'application/json'}); const l = document.createElement('a');
