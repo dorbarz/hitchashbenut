@@ -250,7 +250,7 @@ const status = s => !s.n ? 'empty' : s.trs.length ? 'open' : 'done';
 
 /* ================= כתיבה ================= */
 function W(up, text, eid){
-  if (text) up['log/' + uid()] = {at:Date.now(), by:ME||'', who:nm(ME), eid:eid||'', t:text};
+  if (text) up['log/' + uid()] = {at:Date.now(), by:ME||'', who:ME ? nm(ME) : '', eid:eid||'', t:text};
   Promise.resolve(store.write(up)).catch(err => { console.error(err); toast('לא נשמר — בדקו חיבור ונסו שוב'); });
 }
 function setMe(id){ ME = id; lsSet(ME_KEY(), id); render(); }
@@ -604,7 +604,7 @@ function addMembers(src){
     if (ex){ up[`people/${ex[0]}/guest`] = false; if (ex[1].hidden) up[`people/${ex[0]}/hidden`] = null; }
     else up['people/' + uid() + (t++).toString(36).slice(-2)] = {name:n, guest:false, at:t};
   });
-  W(up, `הוסיף לחבר'ה: ${names.join(', ')}`); return true;
+  W(up, ME ? `הוסיף לחבר'ה: ${names.join(', ')}` : `החבורה נוצרה: ${names.join(', ')}`); return true;
 }
 function linkTo(hash){
   const base = location.origin + location.pathname;
